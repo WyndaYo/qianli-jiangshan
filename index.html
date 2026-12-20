@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>千里江山图 · 原画长卷与三维实景穿梭</title>
+    <script type="module" crossorigin src="./app-Z55MbavM.js"></script>
+    <link rel="stylesheet" crossorigin href="./style-CkM12wVh.css">
+  </head>
+  <body>
+    <!-- Live 3D WebGL Canvas -->
+    <div id="canvas-root"></div>
+
+    <!-- MAIN-SCREEN FULL ORIGINAL 《千里江山图》 PAINTING STAGE (卷首/卷尾/全卷原画 + 画中动态位置定位框!) -->
+    <div id="painting-stage" class="stage-hidden">
+      <div class="painting-gallery-backdrop"></div>
+
+      <!-- Subtle header badge explaining current stage (卷首入画 / 卷尾还卷 / 原画定位) -->
+      <div class="painting-stage-header">
+        <div class="stage-banner-title" id="painting-banner-title">卷首全览 · 即将入画</div>
+        <div class="stage-banner-hint" id="painting-banner-hint">
+          点击原画任意山川标注，即刻「由画入景」步入对应动态三维实景
+        </div>
+      </div>
+
+      <!-- Zoomable Full Silk Scroll Container (zooms smoothly INTO/OUT OF the highlighted painted landmark!) -->
+      <div class="painting-scroll-shell" id="painting-zoom-wrap">
+        <!-- Left Wooden Roller (卷尾) -->
+        <div class="stage-roller left" aria-hidden="true">
+          <div class="stage-roller-cap"></div>
+          <div class="stage-roller-shaft"></div>
+          <div class="stage-roller-cap"></div>
+        </div>
+
+        <!-- Silk Brocade Mounting + Original Painting Artwork -->
+        <div class="stage-brocade-mount">
+          <div class="mount-margin left">
+            <span class="mount-colophon">卷尾</span>
+            <span class="mount-seal">宣和</span>
+          </div>
+
+          <div class="painting-artwork-box">
+            <img
+              id="original-painting-img"
+              src="./qianli-scroll.jpg"
+              alt="北宋王希孟千里江山图原画长卷"
+              draggable="false"
+            />
+
+            <!-- Golden Silk Journey Path drawn directly across the original painting (卷首 -> 卷尾) -->
+            <svg class="painting-journey-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <path id="painting-journey-path" d="" />
+            </svg>
+
+            <!-- Clickable 5 Painted Landmark Pins directly on the original painting -->
+            <div class="painting-pins-layer" id="painting-pins-layer"></div>
+
+            <!-- Luminous Portal Frame highlighting the EXACT region of the original painting that comes alive in 3D! -->
+            <div id="painting-portal-box" class="painting-portal-box" title="点击立刻由此处潜入动态三维实景">
+              <span class="p-corner tl"></span>
+              <span class="p-corner tr"></span>
+              <span class="p-corner bl"></span>
+              <span class="p-corner br"></span>
+              <div class="portal-live-badge">
+                <span class="portal-dot"></span>
+                <span id="painting-portal-tag">入画位置 · 卷一 烟渚渔村</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mount-margin right">
+            <span class="mount-seal red">希孟</span>
+            <span class="mount-title">千里江山图</span>
+            <span class="mount-colophon">卷首</span>
+          </div>
+        </div>
+
+        <!-- Right Wooden Roller (卷首) -->
+        <div class="stage-roller right" aria-hidden="true">
+          <div class="stage-roller-cap"></div>
+          <div class="stage-roller-shaft"></div>
+          <div class="stage-roller-cap"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle loading veil -->
+    <div id="loading-veil">
+      <div class="loading-inner">
+        <div class="seal-mark">希孟</div>
+        <div class="loading-title">千里江山</div>
+        <div class="loading-sub">正在展卷入画……</div>
+      </div>
+    </div>
+
+    <!-- Vertical Traditional Song Scroll Chapter Colophon (3D 漫游时右上竖排题跋) -->
+    <div id="scroll-colophon" class="hidden">
+      <div class="colophon-seal">希孟</div>
+      <div class="colophon-numeral" id="colophon-numeral">卷一</div>
+      <div class="colophon-title" id="colophon-title">烟渚渔村</div>
+      <div class="colophon-poem" id="colophon-poem">东渚生烟翠，渔舟傍水阁</div>
+    </div>
+
+    <!-- Minimal cinematic subtitle / close-up shot poem overlay -->
+    <div id="shot-caption" class="hidden">
+      <div class="caption-index" id="caption-index">一</div>
+      <div class="caption-divider"></div>
+      <div class="caption-text">
+        <div class="caption-title" id="caption-title">水畔孤舟</div>
+        <div class="caption-poem" id="caption-poem">绿水绕青峦，孤舟泊烟渚</div>
+      </div>
+    </div>
+
+    <!-- Top bar -->
+    <div id="top-bar">
+      <div class="title-badge">
+        <span class="badge-seal">宋</span>
+        <span class="badge-text">千里江山图</span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-audio" class="pill-btn" title="开启 / 关闭古琴与山水雅乐 (M)">
+          <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="btn-audio-label">开启雅乐</span>
+        </button>
+        <div class="mode-switch" role="tablist" aria-label="游览模式">
+          <button id="btn-mode-scroll" class="mode-tab active" title="卷首整幅原画 → 潜入3D活态五卷 → 卷尾回归原画">画卷展开</button>
+          <button id="btn-mode-painting" class="mode-tab" title="退回主画面完整原画，查看当前动态实景在原画中的精确位置">原画定位</button>
+          <button id="btn-mode-tour" class="mode-tab" title="六幕电影级特写巡游">六幕特写</button>
+          <button id="btn-mode-explore" class="mode-tab" title="自由拖拽与 WASD 飞行探索">自由游览</button>
+        </div>
+        <button id="btn-play" class="pill-btn" title="暂停 / 继续 (Space)">暂停</button>
+        <button id="btn-ui" class="pill-btn" title="隐藏 / 显示界面 (H)">净屏</button>
+      </div>
+    </div>
+
+    <!-- Compact bottom dock with full-scroll quick locator & presets -->
+    <div id="bottom-dock">
+      <div class="dock-meta-row">
+        <div class="minimap-status">
+          <span class="status-dot"></span>
+          <span id="minimap-readout">卷首原画 · 即将入画</span>
+        </div>
+        <div class="dock-section shots-row hidden" id="shots-row"></div>
+        <div class="dock-section presets-row" id="presets-row"></div>
+      </div>
+
+      <div class="minimap-mounted-scroll" id="minimap-scroll-box">
+        <div class="mini-end-tag left">卷尾</div>
+        <div class="mini-roller left" aria-hidden="true">
+          <span class="mini-cap"></span>
+          <span class="mini-shaft"></span>
+          <span class="mini-cap"></span>
+        </div>
+
+        <div class="minimap-canvas-frame">
+          <canvas id="minimap-canvas" title="点击或拖拽可快速切换画卷位置"></canvas>
+          <div id="minimap-viewport" class="minimap-viewport" aria-hidden="true">
+            <span class="vp-corner tl"></span>
+            <span class="vp-corner tr"></span>
+            <span class="vp-corner bl"></span>
+            <span class="vp-corner br"></span>
+          </div>
+          <div id="minimap-hover-tip" class="minimap-hover-tip"></div>
+        </div>
+
+        <div class="mini-roller right" aria-hidden="true">
+          <span class="mini-cap"></span>
+          <span class="mini-shaft"></span>
+          <span class="mini-cap"></span>
+        </div>
+        <div class="mini-end-tag right">卷首</div>
+      </div>
+
+      <div class="chapter-ticks" id="chapter-ticks"></div>
+    </div>
+
+    <div id="explore-hint" class="hidden">
+      左键轻拖环视 · 滚轮缩放 · WASD 漫飞 · 点击顶栏「原画定位」返回原画 · H 净屏
+    </div>
+
+  </body>
+</html>
